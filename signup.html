@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign Up — DocMindAI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .glass { background: rgba(255,255,255,0.05); backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.1); }
+    .gradient-bg { background: linear-gradient(135deg, #0f0c29, #302b63, #24243e); }
+    .gradient-text { background: linear-gradient(90deg, #818cf8, #c084fc); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .btn-primary { background: linear-gradient(135deg, #6366f1, #8b5cf6); transition: all 0.3s; }
+    .btn-primary:hover { background: linear-gradient(135deg, #4f46e5, #7c3aed); transform: translateY(-1px); box-shadow: 0 8px 25px rgba(99,102,241,0.4); }
+    .input-field { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); transition: all 0.3s; }
+    .input-field:focus { background: rgba(255,255,255,0.1); border-color: #818cf8; box-shadow: 0 0 0 3px rgba(129,140,248,0.15); outline: none; }
+    .glow { box-shadow: 0 0 60px rgba(99,102,241,0.15); }
+  </style>
+</head>
+<body class="gradient-bg min-h-screen text-white flex flex-col">
+
+  <!-- Navbar -->
+  <nav class="glass border-b border-white/10 px-6 py-4 sticky top-0 z-50">
+    <div class="max-w-6xl mx-auto flex items-center justify-between">
+      <a href="/" class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl btn-primary flex items-center justify-center text-lg">🧠</div>
+        <span class="text-xl font-bold gradient-text">DocMindAI</span>
+      </a>
+      <div class="flex items-center gap-2 text-sm" id="nav-guest">
+        <a href="/login" class="text-slate-300 hover:text-white px-4 py-2 rounded-xl hover:bg-white/10 transition-all">Login</a>
+        <a href="/signup" class="px-4 py-2 rounded-xl bg-white/10 text-white font-semibold border border-white/20">Sign Up</a>
+      </div>
+      <div class="hidden items-center gap-2 text-sm" id="nav-user">
+        <a href="/chat" class="text-slate-300 hover:bg-white/10 hover:text-white px-4 py-2 rounded-xl transition-all">💬 Chat</a>
+        <a href="/admin" id="nav-admin-link" class="hidden text-slate-300 hover:bg-white/10 hover:text-white px-4 py-2 rounded-xl transition-all">⚙️ Admin</a>
+        <div class="w-px h-5 bg-white/20 mx-1"></div>
+        <span id="nav-greeting" class="text-sm text-slate-300 hidden md:flex items-center gap-2"></span>
+        <button onclick="logout()" class="text-slate-300 hover:bg-red-500/20 hover:text-red-300 px-4 py-2 rounded-xl transition-all">Sign out</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main -->
+  <main class="flex-1 flex items-center justify-center px-4 py-12">
+    <div class="w-full max-w-md relative">
+      <div class="absolute top-0 left-1/4 w-64 h-64 bg-purple-600/20 rounded-full blur-3xl pointer-events-none"></div>
+      <div class="absolute bottom-0 right-1/4 w-64 h-64 bg-indigo-600/20 rounded-full blur-3xl pointer-events-none"></div>
+
+      <div class="glass rounded-3xl p-8 glow relative">
+        <div class="text-center mb-8">
+          <div class="w-16 h-16 btn-primary rounded-2xl flex items-center justify-center text-3xl mx-auto mb-4">✨</div>
+          <h1 class="text-3xl font-bold">Create account</h1>
+          <p class="text-slate-400 text-sm mt-1">Join DocMindAI today</p>
+        </div>
+
+        <div id="error-msg" class="hidden bg-red-500/10 border border-red-500/30 text-red-300 text-sm p-3 rounded-xl mb-5 flex items-center gap-2">
+          <span>⚠️</span><span id="error-text"></span>
+        </div>
+
+        <form id="signup-form" class="space-y-5">
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-2">Full Name</label>
+            <input id="name" type="text" placeholder="John Doe" required
+              class="input-field w-full rounded-xl px-4 py-3 text-white placeholder-slate-500 text-sm" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-2">Email address</label>
+            <input id="email" type="email" placeholder="you@example.com" required
+              class="input-field w-full rounded-xl px-4 py-3 text-white placeholder-slate-500 text-sm" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-2">Password</label>
+            <input id="password" type="password" placeholder="••••••••" required
+              class="input-field w-full rounded-xl px-4 py-3 text-white placeholder-slate-500 text-sm" />
+          </div>
+          <button type="submit" class="btn-primary w-full py-3 rounded-xl font-semibold text-white text-sm mt-2">
+            Create Account →
+          </button>
+        </form>
+
+        <p class="text-center text-slate-400 text-sm mt-6">
+          Already have an account?
+          <a href="/login" class="text-indigo-400 hover:text-indigo-300 font-medium transition-colors">Sign in</a>
+        </p>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="glass border-t border-white/10 px-6 py-6">
+    <div class="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-slate-400">
+      <div class="flex items-center gap-2">
+        <span class="text-lg">🧠</span>
+        <span class="font-semibold text-slate-300">DocMindAI</span>
+        <span class="text-slate-600">•</span>
+        <span>Intelligent document assistant</span>
+      </div>
+      <div class="flex items-center gap-5" id="footer-guest">
+        <a href="/" class="hover:text-white transition-colors">Home</a>
+        <a href="/login" class="hover:text-white transition-colors">Login</a>
+        <a href="/signup" class="hover:text-white transition-colors">Sign Up</a>
+        <span class="text-slate-600">•</span>
+        <span>© 2025 DocMindAI</span>
+      </div>
+      <div class="hidden items-center gap-5" id="footer-user">
+        <a href="/" class="hover:text-white transition-colors">Home</a>
+        <a href="/chat" class="hover:text-white transition-colors">💬 Chat</a>
+        <a href="/admin" id="footer-admin-link" class="hidden hover:text-white transition-colors">⚙️ Admin</a>
+        <button onclick="logout()" class="hover:text-red-400 transition-colors">Sign out</button>
+        <span class="text-slate-600">•</span>
+        <span>© 2025 DocMindAI</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    if (localStorage.getItem("token")) window.location.href = "/chat";
+
+    function logout() { localStorage.clear(); window.location.href = "/"; }
+
+    const _role = localStorage.getItem("user_role");
+    const _name = localStorage.getItem("user_name");
+    if (_name) {
+      document.getElementById("nav-guest").classList.add("hidden");
+      document.getElementById("nav-user").classList.remove("hidden");
+      document.getElementById("nav-user").classList.add("flex");
+      const _isAdmin = _role === "admin" || _role === "superadmin";
+      const _badge = _role === "superadmin" ? `<span class="text-xs bg-yellow-500/20 text-yellow-300 border border-yellow-500/30 px-2 py-0.5 rounded-full">⭐ Superadmin</span>`
+        : _role === "admin" ? `<span class="text-xs bg-purple-500/20 text-purple-300 border border-purple-500/30 px-2 py-0.5 rounded-full">⚙️ Admin</span>` : "";
+      document.getElementById("nav-greeting").innerHTML = `${_name} ${_badge}`;
+      if (_isAdmin) {
+        document.getElementById("nav-admin-link").classList.remove("hidden");
+        document.getElementById("footer-admin-link").classList.remove("hidden");
+      }
+      document.getElementById("footer-guest").classList.add("hidden");
+      document.getElementById("footer-user").classList.remove("hidden");
+      document.getElementById("footer-user").classList.add("flex");
+    }
+
+    document.getElementById("signup-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errorEl = document.getElementById("error-msg");
+      const errorText = document.getElementById("error-text");
+      errorEl.classList.add("hidden");
+
+      const res = await fetch("/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: document.getElementById("name").value,
+          email: document.getElementById("email").value,
+          password: document.getElementById("password").value,
+        }),
+      });
+
+      if (res.ok) {
+        window.location.href = "/login";
+      } else {
+        const data = await res.json();
+        errorText.textContent = data.detail || "Signup failed.";
+        errorEl.classList.remove("hidden");
+      }
+    });
+  </script>
+</body>
+</html>

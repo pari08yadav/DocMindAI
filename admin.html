@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin — DocMindAI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .glass { background: rgba(255,255,255,0.05); backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.1); }
+    .gradient-bg { background: linear-gradient(135deg, #0f0c29, #302b63, #24243e); }
+    .gradient-text { background: linear-gradient(90deg, #818cf8, #c084fc); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .btn-primary { background: linear-gradient(135deg, #6366f1, #8b5cf6); transition: all 0.3s; }
+    .btn-primary:hover { background: linear-gradient(135deg, #4f46e5, #7c3aed); transform: translateY(-1px); box-shadow: 0 6px 20px rgba(99,102,241,0.4); }
+    .btn-danger { background: linear-gradient(135deg, #ef4444, #dc2626); transition: all 0.3s; }
+    .btn-danger:hover { background: linear-gradient(135deg, #dc2626, #b91c1c); transform: translateY(-1px); box-shadow: 0 6px 20px rgba(239,68,68,0.4); }
+    .btn-info { background: linear-gradient(135deg, #3b82f6, #2563eb); transition: all 0.3s; }
+    .btn-info:hover { background: linear-gradient(135deg, #2563eb, #1d4ed8); transform: translateY(-1px); }
+    .input-field { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); transition: all 0.3s; }
+    .input-field:focus { background: rgba(255,255,255,0.1); border-color: #818cf8; box-shadow: 0 0 0 3px rgba(129,140,248,0.15); outline: none; }
+    .drop-zone { border: 2px dashed rgba(255,255,255,0.2); transition: all 0.3s; }
+    .drop-zone:hover, .drop-zone.drag-over { border-color: #818cf8; background: rgba(99,102,241,0.08); }
+    .scrollbar-thin::-webkit-scrollbar { width: 4px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
+    .stat-card { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); }
+  </style>
+</head>
+<body class="gradient-bg min-h-screen text-white flex flex-col">
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed top-5 right-5 z-50 px-5 py-3 rounded-2xl text-sm font-semibold shadow-2xl flex items-center gap-2 transition-all"></div>
+
+  <!-- Navbar -->
+  <nav class="glass border-b border-white/10 px-6 py-4 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto flex items-center justify-between">
+      <a href="/" class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl btn-primary flex items-center justify-center text-lg">🧠</div>
+        <span class="text-xl font-bold gradient-text">DocMindAI</span>
+        <span class="text-xs bg-purple-500/20 text-purple-300 border border-purple-500/30 px-2 py-0.5 rounded-full font-medium" id="admin-badge">Admin</span>
+      </a>
+      <div class="flex items-center gap-2">
+        <a href="/" class="text-sm px-4 py-2 rounded-xl text-slate-300 hover:bg-white/10 hover:text-white transition-all">🏠 Home</a>
+        <a href="/chat" class="text-sm px-4 py-2 rounded-xl text-slate-300 hover:bg-white/10 hover:text-white transition-all">💬 Chat</a>
+        <a href="/admin" class="text-sm px-4 py-2 rounded-xl bg-white/10 text-white font-semibold border border-white/20">⚙️ Admin</a>
+        <div class="w-px h-5 bg-white/20 mx-1"></div>
+        <span id="user-greeting" class="text-sm text-slate-300 hidden md:flex items-center gap-2"></span>
+        <button onclick="logout()" class="text-sm px-4 py-2 rounded-xl text-slate-300 hover:bg-red-500/20 hover:text-red-300 transition-all">Sign out</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main -->
+  <main class="flex-1 max-w-6xl mx-auto w-full px-4 py-8">
+
+    <!-- Page header -->
+    <div class="mb-6">
+      <h1 class="text-3xl font-bold">Admin Panel</h1>
+      <p class="text-slate-400 text-sm mt-1">Manage documents and users</p>
+    </div>
+
+    <!-- Tabs -->
+    <div class="flex gap-2 mb-8 glass rounded-2xl p-1.5 w-fit">
+      <button id="tab-files-btn" onclick="switchTab('files')"
+        class="tab-btn px-5 py-2.5 rounded-xl text-sm font-semibold transition-all btn-primary text-white">
+        📁 File Management
+      </button>
+      <button id="tab-users-btn" onclick="switchTab('users')"
+        class="tab-btn px-5 py-2.5 rounded-xl text-sm font-semibold transition-all text-slate-400 hover:text-white">
+        👥 User Management
+      </button>
+    </div>
+
+    <!-- Files Tab -->
+    <div id="tab-files">
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+      <div class="stat-card rounded-2xl p-4">
+        <p class="text-slate-400 text-xs font-medium uppercase tracking-wide">Total Files</p>
+        <p id="stat-total" class="text-3xl font-bold mt-1">—</p>
+      </div>
+      <div class="stat-card rounded-2xl p-4">
+        <p class="text-slate-400 text-xs font-medium uppercase tracking-wide">PDF Files</p>
+        <p id="stat-pdf" class="text-3xl font-bold mt-1 text-red-400">—</p>
+      </div>
+      <div class="stat-card rounded-2xl p-4">
+        <p class="text-slate-400 text-xs font-medium uppercase tracking-wide">Excel Files</p>
+        <p id="stat-excel" class="text-3xl font-bold mt-1 text-emerald-400">—</p>
+      </div>
+      <div class="stat-card rounded-2xl p-4">
+        <p class="text-slate-400 text-xs font-medium uppercase tracking-wide">Total Size</p>
+        <p id="stat-size" class="text-3xl font-bold mt-1 text-indigo-400">—</p>
+      </div>
+    </div>
+
+    <div class="grid md:grid-cols-5 gap-6">
+
+      <!-- Upload panel -->
+      <div class="md:col-span-2">
+        <div class="glass rounded-2xl p-6 h-full">
+          <h2 class="text-lg font-bold mb-5 flex items-center gap-2">
+            <span class="w-8 h-8 btn-primary rounded-lg flex items-center justify-center text-sm">📤</span>
+            Upload Files
+          </h2>
+
+          <div id="drop-zone" class="drop-zone rounded-xl p-8 text-center cursor-pointer mb-5"
+            onclick="document.getElementById('file-input').click()"
+            ondragover="event.preventDefault(); this.classList.add('drag-over')"
+            ondragleave="this.classList.remove('drag-over')"
+            ondrop="handleDrop(event)">
+            <div class="text-4xl mb-3">☁️</div>
+            <p class="text-slate-300 text-sm font-medium">Drop files here</p>
+            <p class="text-slate-500 text-xs mt-1">or click to browse</p>
+            <p class="text-slate-600 text-xs mt-3 bg-white/5 rounded-lg px-3 py-1 inline-block">.pdf · .xlsx · .xls</p>
+          </div>
+          <input id="file-input" type="file" multiple accept=".pdf,.xlsx,.xls" class="hidden" onchange="handleFileSelect(event)" />
+
+          <div id="selected-files" class="hidden mb-5">
+            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-3">Selected</p>
+            <ul id="file-list" class="space-y-2 max-h-40 overflow-y-auto scrollbar-thin"></ul>
+          </div>
+
+          <div id="upload-progress" class="hidden mb-4">
+            <div class="flex justify-between text-xs text-slate-400 mb-1">
+              <span>Uploading...</span><span id="progress-pct">0%</span>
+            </div>
+            <div class="w-full bg-white/10 rounded-full h-1.5">
+              <div id="progress-bar" class="btn-primary h-1.5 rounded-full transition-all duration-500" style="width:0%"></div>
+            </div>
+          </div>
+
+          <div class="flex gap-2">
+            <button onclick="uploadFiles()" id="upload-btn"
+              class="btn-primary flex-1 py-2.5 rounded-xl text-sm font-semibold text-white disabled:opacity-50">
+              Upload
+            </button>
+            <button onclick="clearSelection()"
+              class="px-4 py-2.5 rounded-xl text-sm text-slate-400 hover:text-white bg-white/5 hover:bg-white/10 transition-all">
+              Clear
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Files table -->
+      <div class="md:col-span-3">
+        <div class="glass rounded-2xl p-6">
+          <div class="flex items-center justify-between mb-5">
+            <h2 class="text-lg font-bold flex items-center gap-2">
+              <span class="w-8 h-8 bg-emerald-500/20 border border-emerald-500/30 rounded-lg flex items-center justify-center text-sm">📁</span>
+              Uploaded Files
+            </h2>
+            <button onclick="loadFiles()" class="text-xs text-slate-400 hover:text-white bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded-lg transition-all flex items-center gap-1">
+              <span>↻</span> Refresh
+            </button>
+          </div>
+
+          <div id="files-loading" class="text-center py-12 text-slate-500 text-sm">
+            <div class="text-3xl mb-2 animate-spin inline-block">⟳</div>
+            <p>Loading files...</p>
+          </div>
+          <div id="files-empty" class="hidden text-center py-12">
+            <div class="text-5xl mb-3">📭</div>
+            <p class="text-slate-400 font-medium">No files uploaded yet</p>
+            <p class="text-slate-600 text-sm mt-1">Upload PDF or Excel files to get started</p>
+          </div>
+
+          <div id="files-list" class="hidden space-y-2 overflow-y-auto scrollbar-thin pr-1"></div>
+        </div>
+      </div>
+    </div>
+    </div>
+    <!-- End Files Tab -->
+
+    <!-- Users Tab -->
+    <div id="tab-users" class="hidden">
+      <div class="glass rounded-2xl p-6">
+        <div class="flex items-center justify-between mb-6">
+          <h2 class="text-lg font-bold flex items-center gap-2">
+            <span class="w-8 h-8 bg-purple-500/20 border border-purple-500/30 rounded-lg flex items-center justify-center text-sm">👥</span>
+            All Users
+          </h2>
+          <button onclick="loadUsers()" class="text-xs text-slate-400 hover:text-white bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded-lg transition-all flex items-center gap-1">↻ Refresh</button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-4 mb-6">
+          <div class="stat-card rounded-2xl p-4 text-center">
+            <p class="text-slate-400 text-xs font-medium uppercase tracking-wide">Total Users</p>
+            <p id="user-stat-total" class="text-3xl font-bold mt-1">—</p>
+          </div>
+          <div class="stat-card rounded-2xl p-4 text-center">
+            <p class="text-slate-400 text-xs font-medium uppercase tracking-wide">Admins</p>
+            <p id="user-stat-admins" class="text-3xl font-bold mt-1 text-purple-400">—</p>
+          </div>
+          <div class="stat-card rounded-2xl p-4 text-center">
+            <p class="text-slate-400 text-xs font-medium uppercase tracking-wide">Regular Users</p>
+            <p id="user-stat-users" class="text-3xl font-bold mt-1 text-indigo-400">—</p>
+          </div>
+        </div>
+
+        <div id="users-loading" class="text-center py-12 text-slate-500 text-sm">
+          <div class="text-3xl mb-2 animate-spin inline-block">⟳</div>
+          <p>Loading users...</p>
+        </div>
+        <div id="users-empty" class="hidden text-center py-12">
+          <div class="text-5xl mb-3">👤</div>
+          <p class="text-slate-400 font-medium">No users found</p>
+        </div>
+        <div id="users-list" class="hidden space-y-3"></div>
+      </div>
+    </div>
+    <!-- End Users Tab -->
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="glass border-t border-white/10 px-6 py-5 mt-8">
+    <div class="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-3 text-sm text-slate-400">
+      <div class="flex items-center gap-2">
+        <span>🧠</span>
+        <span class="font-semibold text-slate-300">DocMindAI</span>
+        <span class="text-slate-600">•</span>
+        <span>Admin Panel</span>
+      </div>
+      <div class="flex items-center gap-5">
+        <a href="/" class="hover:text-white transition-colors">🏠 Home</a>
+        <a href="/chat" class="hover:text-white transition-colors">💬 Chat</a>
+        <a href="/admin" class="hover:text-white transition-colors">⚙️ Admin</a>
+        <button onclick="logout()" class="hover:text-red-400 transition-colors">Sign out</button>
+        <span class="text-slate-600">•</span>
+        <span>© 2025 DocMindAI</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Delete User Modal -->
+  <div id="delete-user-modal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 px-4">
+    <div class="glass rounded-3xl p-7 w-full max-w-sm shadow-2xl">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 btn-danger rounded-xl flex items-center justify-center">🗑️</div>
+        <h3 class="text-lg font-bold">Delete User</h3>
+      </div>
+      <p class="text-slate-400 text-sm mb-5">Are you sure you want to delete <span id="delete-user-name" class="text-white font-semibold"></span>? All their chat history will also be removed.</p>
+      <div class="flex gap-3">
+        <button onclick="confirmDeleteUser()" class="btn-danger flex-1 py-2.5 rounded-xl text-sm font-semibold text-white">Delete</button>
+        <button onclick="closeDeleteUserModal()" class="flex-1 py-2.5 rounded-xl text-sm text-slate-400 bg-white/5 hover:bg-white/10 transition-all">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rename Modal -->
+  <div id="rename-modal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 px-4">
+    <div class="glass rounded-3xl p-7 w-full max-w-sm shadow-2xl">
+      <div class="flex items-center gap-3 mb-5">
+        <div class="w-10 h-10 btn-info rounded-xl flex items-center justify-center">✏️</div>
+        <h3 class="text-lg font-bold">Rename File</h3>
+      </div>
+      <input id="rename-input" type="text"
+        class="input-field w-full rounded-xl px-4 py-3 text-white text-sm mb-5" />
+      <div class="flex gap-3">
+        <button onclick="confirmRename()" class="btn-primary flex-1 py-2.5 rounded-xl text-sm font-semibold text-white">Save</button>
+        <button onclick="closeRenameModal()" class="flex-1 py-2.5 rounded-xl text-sm text-slate-400 bg-white/5 hover:bg-white/10 transition-all">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Modal -->
+  <div id="delete-modal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 px-4">
+    <div class="glass rounded-3xl p-7 w-full max-w-sm shadow-2xl">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 btn-danger rounded-xl flex items-center justify-center">🗑️</div>
+        <h3 class="text-lg font-bold">Delete File</h3>
+      </div>
+      <p class="text-slate-400 text-sm mb-5">Are you sure you want to delete <span id="delete-filename" class="text-white font-semibold"></span>? This cannot be undone.</p>
+      <div class="flex gap-3">
+        <button onclick="confirmDelete()" class="btn-danger flex-1 py-2.5 rounded-xl text-sm font-semibold text-white">Delete</button>
+        <button onclick="closeDeleteModal()" class="flex-1 py-2.5 rounded-xl text-sm text-slate-400 bg-white/5 hover:bg-white/10 transition-all">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const token = localStorage.getItem("token");
+    if (!token) window.location.href = "/login";
+
+    const userName = localStorage.getItem("user_name");
+    let isSuperadmin = false;
+    let currentUserId = null;
+
+    function authHeaders() { return { "Authorization": `Bearer ${token}` }; }
+
+    async function initPage() {
+      const res = await fetch("/admin/me", { headers: authHeaders() });
+      if (res.status === 401 || res.status === 403) { window.location.href = "/login"; return; }
+      const me = await res.json();
+
+      // Sync localStorage with live role
+      localStorage.setItem("user_role", me.role);
+      isSuperadmin = me.role === "superadmin";
+      currentUserId = me.id;
+
+      const roleBadge = isSuperadmin
+        ? `<span class="text-xs bg-yellow-500/20 text-yellow-300 border border-yellow-500/30 px-2 py-0.5 rounded-full">⭐ Superadmin</span>`
+        : `<span class="text-xs bg-purple-500/20 text-purple-300 border border-purple-500/30 px-2 py-0.5 rounded-full">⚙️ Admin</span>`;
+
+      if (userName) document.getElementById("user-greeting").innerHTML = `${me.name} ${roleBadge}`;
+
+      if (isSuperadmin) {
+        document.getElementById("admin-badge").textContent = "⭐ Superadmin";
+        document.getElementById("admin-badge").className = "text-xs bg-yellow-500/20 text-yellow-300 border border-yellow-500/30 px-2 py-0.5 rounded-full font-medium";
+      }
+
+      loadFiles();
+    }
+
+    initPage();
+
+    function logout() { localStorage.clear(); window.location.href = "/login"; }
+
+    function showToast(msg, success = true) {
+      const t = document.getElementById("toast");
+      t.innerHTML = `<span>${success ? "✅" : "❌"}</span><span>${msg}</span>`;
+      t.className = `fixed top-5 right-5 z-50 px-5 py-3 rounded-2xl text-sm font-semibold shadow-2xl flex items-center gap-2 ${success ? "bg-emerald-500/20 border border-emerald-500/30 text-emerald-300" : "bg-red-500/20 border border-red-500/30 text-red-300"}`;
+      t.classList.remove("hidden");
+      setTimeout(() => t.classList.add("hidden"), 3500);
+    }
+
+    // --- File Selection ---
+    let selectedFiles = [];
+
+    function handleFileSelect(e) { selectedFiles = Array.from(e.target.files); renderSelectedFiles(); }
+
+    function handleDrop(e) {
+      e.preventDefault();
+      document.getElementById("drop-zone").classList.remove("drag-over");
+      selectedFiles = Array.from(e.dataTransfer.files).filter(f =>
+        [".pdf", ".xlsx", ".xls"].includes("." + f.name.split(".").pop().toLowerCase())
+      );
+      renderSelectedFiles();
+    }
+
+    function renderSelectedFiles() {
+      const container = document.getElementById("selected-files");
+      const list = document.getElementById("file-list");
+      if (!selectedFiles.length) { container.classList.add("hidden"); return; }
+      list.innerHTML = selectedFiles.map(f => `
+        <li class="flex items-center gap-2 bg-white/5 rounded-xl px-3 py-2 text-xs">
+          <span>${fileIcon(f.name)}</span>
+          <span class="flex-1 truncate text-slate-300">${f.name}</span>
+          <span class="text-slate-500 shrink-0">${(f.size / 1024).toFixed(1)} KB</span>
+        </li>`).join("");
+      container.classList.remove("hidden");
+    }
+
+    function clearSelection() {
+      selectedFiles = [];
+      document.getElementById("file-input").value = "";
+      document.getElementById("selected-files").classList.add("hidden");
+    }
+
+    // --- Upload ---
+    async function uploadFiles() {
+      if (!selectedFiles.length) return;
+      const formData = new FormData();
+      selectedFiles.forEach(f => formData.append("files", f));
+
+      const prog = document.getElementById("upload-progress");
+      const bar = document.getElementById("progress-bar");
+      const pct = document.getElementById("progress-pct");
+      prog.classList.remove("hidden");
+      bar.style.width = "40%"; pct.textContent = "40%";
+
+      const res = await fetch("/admin/upload", { method: "POST", headers: authHeaders(), body: formData });
+      bar.style.width = "100%"; pct.textContent = "100%";
+      setTimeout(() => prog.classList.add("hidden"), 600);
+
+      if (res.ok) {
+        const data = await res.json();
+        showToast(`Uploaded: ${data.uploaded.join(", ")}`);
+        clearSelection();
+        loadFiles();
+      } else {
+        const data = await res.json();
+        showToast(data.detail || "Upload failed.", false);
+      }
+    }
+
+    // --- Load Files ---
+    async function loadFiles() {
+      document.getElementById("files-loading").classList.remove("hidden");
+      document.getElementById("files-empty").classList.add("hidden");
+      document.getElementById("files-list").classList.add("hidden");
+
+      const res = await fetch("/admin/files", { headers: authHeaders() });
+      if (res.status === 401 || res.status === 403) { window.location.href = "/login"; return; }
+      const files = await res.json();
+
+      document.getElementById("files-loading").classList.add("hidden");
+
+      // Update stats
+      const pdfs = files.filter(f => f.name.endsWith(".pdf")).length;
+      const excels = files.length - pdfs;
+      const totalSize = files.reduce((s, f) => s + f.size, 0);
+      document.getElementById("stat-total").textContent = files.length;
+      document.getElementById("stat-pdf").textContent = pdfs;
+      document.getElementById("stat-excel").textContent = excels;
+      document.getElementById("stat-size").textContent = totalSize > 1024*1024
+        ? (totalSize/1024/1024).toFixed(1)+" MB"
+        : (totalSize/1024).toFixed(0)+" KB";
+
+      if (!files.length) { document.getElementById("files-empty").classList.remove("hidden"); return; }
+
+      const list = document.getElementById("files-list");
+      list.classList.remove("hidden");
+      list.innerHTML = files.map(f => `
+        <div class="flex items-center gap-3 glass rounded-xl px-4 py-3 transition-all">
+          <span class="text-2xl shrink-0">${fileIcon(f.name)}</span>
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-medium truncate">${f.name}</p>
+            <p class="text-xs text-slate-400 mt-0.5">${f.name.split(".").pop().toUpperCase()} · ${(f.size/1024).toFixed(1)} KB</p>
+          </div>
+          <div class="flex gap-2 shrink-0">
+            <button onclick="openRenameModal('${f.name}')"
+              class="btn-info text-xs px-3 py-1.5 rounded-lg text-white font-medium">✏️ Rename</button>
+            <button onclick="openDeleteModal('${f.name}')"
+              class="btn-danger text-xs px-3 py-1.5 rounded-lg text-white font-medium">🗑️ Delete</button>
+          </div>
+        </div>`).join("");
+    }
+
+    // --- Rename ---
+    let renameTarget = null;
+    function openRenameModal(filename) {
+      renameTarget = filename;
+      document.getElementById("rename-input").value = filename;
+      document.getElementById("rename-modal").classList.remove("hidden");
+    }
+    function closeRenameModal() { renameTarget = null; document.getElementById("rename-modal").classList.add("hidden"); }
+    async function confirmRename() {
+      const newName = document.getElementById("rename-input").value.trim();
+      if (!newName || newName === renameTarget) { closeRenameModal(); return; }
+      const res = await fetch(`/admin/files/${encodeURIComponent(renameTarget)}`, {
+        method: "PUT",
+        headers: { ...authHeaders(), "Content-Type": "application/json" },
+        body: JSON.stringify({ new_name: newName }),
+      });
+      closeRenameModal();
+      res.ok ? (showToast(`Renamed to ${newName}`), loadFiles()) : showToast((await res.json()).detail || "Rename failed.", false);
+    }
+
+    // --- Delete ---
+    let deleteTarget = null;
+    function openDeleteModal(filename) {
+      deleteTarget = filename;
+      document.getElementById("delete-filename").textContent = filename;
+      document.getElementById("delete-modal").classList.remove("hidden");
+    }
+    function closeDeleteModal() { deleteTarget = null; document.getElementById("delete-modal").classList.add("hidden"); }
+    async function confirmDelete() {
+      const res = await fetch(`/admin/files/${encodeURIComponent(deleteTarget)}`, { method: "DELETE", headers: authHeaders() });
+      closeDeleteModal();
+      res.ok ? (showToast(`Deleted ${deleteTarget}`), loadFiles()) : showToast((await res.json()).detail || "Delete failed.", false);
+    }
+
+    function fileIcon(name) {
+      return name.split(".").pop().toLowerCase() === "pdf" ? "📄" : "📊";
+    }
+
+    document.getElementById("rename-modal").addEventListener("click", e => { if (e.target === e.currentTarget) closeRenameModal(); });
+    document.getElementById("delete-modal").addEventListener("click", e => { if (e.target === e.currentTarget) closeDeleteModal(); });
+    document.getElementById("delete-user-modal").addEventListener("click", e => { if (e.target === e.currentTarget) closeDeleteUserModal(); });
+
+    // --- Tabs ---
+    function switchTab(tab) {
+      const isFiles = tab === "files";
+      document.getElementById("tab-files").classList.toggle("hidden", !isFiles);
+      document.getElementById("tab-users").classList.toggle("hidden", isFiles);
+      document.getElementById("tab-files-btn").className = `tab-btn px-5 py-2.5 rounded-xl text-sm font-semibold transition-all ${isFiles ? "btn-primary text-white" : "text-slate-400 hover:text-white"}`;
+      document.getElementById("tab-users-btn").className = `tab-btn px-5 py-2.5 rounded-xl text-sm font-semibold transition-all ${!isFiles ? "btn-primary text-white" : "text-slate-400 hover:text-white"}`;
+      if (!isFiles) loadUsers();
+    }
+
+    // --- Load Users ---
+    async function loadUsers() {
+      document.getElementById("users-loading").classList.remove("hidden");
+      document.getElementById("users-empty").classList.add("hidden");
+      document.getElementById("users-list").classList.add("hidden");
+
+      const res = await fetch("/admin/users", { headers: authHeaders() });
+      if (res.status === 401 || res.status === 403) { window.location.href = "/login"; return; }
+      const users = await res.json();
+      document.getElementById("users-loading").classList.add("hidden");
+
+      document.getElementById("user-stat-total").textContent = users.length;
+      document.getElementById("user-stat-admins").textContent = users.filter(u => u.role === "admin").length;
+      document.getElementById("user-stat-users").textContent = users.filter(u => u.role === "user").length;
+
+      if (!users.length) { document.getElementById("users-empty").classList.remove("hidden"); return; }
+
+      const list = document.getElementById("users-list");
+      list.classList.remove("hidden");
+      const myEmail = localStorage.getItem("user_email") || "";
+      list.innerHTML = users.map(u => {
+        const isMe = u.id === currentUserId;
+        const isSuperadminUser = u.role === "superadmin";
+        const canAct = isSuperadmin && !isMe && !isSuperadminUser;
+        const roleColor = isSuperadminUser
+          ? "bg-yellow-500/15 text-yellow-300 border-yellow-500/30"
+          : u.role === "admin" ? "bg-purple-500/15 text-purple-300 border-purple-500/30"
+          : "bg-slate-500/15 text-slate-400 border-slate-500/30";
+        const avatarColor = isSuperadminUser
+          ? "bg-yellow-500/20 border-yellow-500/30 text-yellow-300"
+          : u.role === "admin" ? "bg-purple-500/20 border-purple-500/30 text-purple-300"
+          : "bg-indigo-500/20 border-indigo-500/30 text-indigo-300";
+        const roleLabel = isSuperadminUser ? "⭐ Superadmin" : u.role === "admin" ? "⚙️ Admin" : "👤 User";
+        return `
+        <div class="glass rounded-xl px-5 py-4">
+          <div class="flex items-center gap-4">
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center text-lg font-bold shrink-0 border ${avatarColor}">
+              ${u.name.charAt(0).toUpperCase()}
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <p class="text-sm font-semibold">${u.name}</p>
+                ${isMe ? '<span class="text-xs bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full">You</span>' : ""}
+                <span class="text-xs font-semibold px-2 py-0.5 rounded-full border ${roleColor}">${roleLabel}</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5">${u.email}</p>
+            </div>
+            ${canAct ? `
+            <div class="flex items-center gap-2 shrink-0">
+              <select onchange="applyRole(${u.id}, this.value)"
+                class="text-xs bg-slate-800 border border-white/15 text-white rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+                <option value="" disabled selected>Change role…</option>
+                <option value="user" ${u.role === "user" ? "disabled" : ""}>👤 User</option>
+                <option value="admin" ${u.role === "admin" ? "disabled" : ""}>⚙️ Admin</option>
+              </select>
+              <button onclick="openDeleteUserModal(${u.id}, '${u.name}')"
+                class="btn-danger text-xs px-3 py-2 rounded-lg text-white font-medium">🗑️</button>
+            </div>` : ""}
+          </div>
+        </div>`;
+      }).join("");
+    }
+
+    // --- Apply Role ---
+    async function applyRole(userId, newRole) {
+      if (!newRole) return;
+      const res = await fetch(`/admin/users/${userId}/role`, {
+        method: "PUT",
+        headers: { ...authHeaders(), "Content-Type": "application/json" },
+        body: JSON.stringify({ role: newRole }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        showToast(`${data.name} is now ${data.role === "admin" ? "an ⚙️ Admin" : "a 👤 User"}`);
+        loadUsers();
+      } else {
+        showToast((await res.json()).detail || "Failed to update role.", false);
+        loadUsers(); // reset dropdown
+      }
+    }
+
+    // --- Delete User ---
+    let deleteUserId = null;
+    function openDeleteUserModal(id, name) {
+      deleteUserId = id;
+      document.getElementById("delete-user-name").textContent = name;
+      document.getElementById("delete-user-modal").classList.remove("hidden");
+    }
+    function closeDeleteUserModal() {
+      deleteUserId = null;
+      document.getElementById("delete-user-modal").classList.add("hidden");
+    }
+    async function confirmDeleteUser() {
+      const res = await fetch(`/admin/users/${deleteUserId}`, { method: "DELETE", headers: authHeaders() });
+      closeDeleteUserModal();
+      res.ok ? (showToast("User deleted."), loadUsers()) : showToast((await res.json()).detail || "Delete failed.", false);
+    }
+
+  </script>
+</body>
+</html>
